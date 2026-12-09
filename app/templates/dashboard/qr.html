@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Código QR · {{ memorial.full_name }}{% endblock %}
+{% block content %}
+<section class="dash container">
+  <div class="dash__head">
+    <div>
+      <p class="crumbs"><a href="{{ url_for('dashboard.home') }}">Mis homenajes</a> / <a href="{{ url_for('dashboard.edit', memorial_id=memorial.id) }}">{{ memorial.full_name }}</a> / QR</p>
+      <h1>Código QR</h1>
+    </div>
+  </div>
+  <div class="card qr-sheet">
+    <img src="{{ url_for('memorials.qr', slug=memorial.slug, fmt='svg') }}" alt="Código QR de {{ memorial.full_name }}">
+    <div>
+      <h2>{{ memorial.full_name }}</h2>
+      <p class="muted">Este código lleva siempre a la misma dirección. Puedes editar el homenaje cuando quieras sin cambiar la placa.</p>
+      <div class="field">
+        <label for="public-url">Enlace del homenaje</label>
+        <div class="copy-field">
+          <input id="public-url" type="text" value="{{ public_url }}" readonly>
+          <button class="btn btn--sm" type="button" data-copy="{{ public_url }}">{{ icon("link") }} Copiar</button>
+        </div>
+      </div>
+      <p>
+        <a class="btn btn--gold" href="{{ url_for('memorials.qr', slug=memorial.slug, fmt='png', descargar=1) }}">Descargar PNG</a>
+        <a class="btn btn--light" href="{{ url_for('memorials.qr', slug=memorial.slug, fmt='svg', descargar=1) }}">Descargar SVG (para grabado)</a>
+      </p>
+      {% if memorial.is_private %}<p class="hint">Este homenaje es privado: quien escanee el código deberá ingresar el código de acceso.</p>{% endif %}
+      <p class="hint">¿Quieres la placa grabada en acero o madera? <a href="{{ url_for('main.index', plan='placa-acero') }}#contacto">Pídela aquí</a>.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

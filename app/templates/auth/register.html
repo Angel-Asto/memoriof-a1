@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, check, honeypot %}
+{% block title %}Crear cuenta · {{ site.name }}{% endblock %}
+{% block content %}
+<section class="auth container">
+  <form class="card form" method="post" novalidate>
+    <h1>Crea tu cuenta</h1>
+    <p class="sub">En minutos tendrás el homenaje y su código QR.</p>
+    {{ form.hidden_tag() }}
+    {{ honeypot(form.website) }}
+    {{ field(form.name, autocomplete="name", maxlength=120) }}
+    {{ field(form.email, autocomplete="email", maxlength=255) }}
+    {{ field(form.password, autocomplete="new-password", hint="Mínimo 10 caracteres, con letras y números o símbolos.") }}
+    {{ field(form.confirm, autocomplete="new-password") }}
+    {{ check(form.accept) }}
+    <p class="hint muted">Lee los <a href="{{ url_for('main.terms') }}">términos</a> y la <a href="{{ url_for('main.privacy') }}">política de privacidad</a>.</p>
+    {{ form.submit(class="btn btn--wine btn--block") }}
+    <p class="alt">¿Ya tienes cuenta? <a href="{{ url_for('auth.login') }}">Ingresa aquí</a></p>
+  </form>
+</section>
+{% endblock %}

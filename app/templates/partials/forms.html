@@ -1,0 +1,20 @@
+{% macro field(f, hint=None, attrs={}) -%}
+<div class="field{% if f.errors %} field--error{% endif %}"{% if attrs.get('wrapper') %} {{ attrs.get('wrapper') }}{% endif %}>
+  {{ f.label() }}
+  {% set kw = kwargs %}
+  {{ f(**kw) }}
+  {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}
+  {% if f.errors %}<ul class="errors">{% for e in f.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro check(f, hint=None) -%}
+<div class="field{% if f.errors %} field--error{% endif %}">
+  <label class="check" for="{{ f.id }}">{{ f() }} <span>{{ f.label.text }}{% if hint %}<br><span class="hint">{{ hint }}</span>{% endif %}</span></label>
+  {% if f.errors %}<ul class="errors">{% for e in f.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro honeypot(f) -%}
+<div class="hp" aria-hidden="true">{{ f.label() }}{{ f(tabindex="-1", autocomplete="off") }}</div>
+{%- endmacro %}

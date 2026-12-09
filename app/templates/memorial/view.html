@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, honeypot %}
+{% set m = memorial %}
+{% set photo = request.url_root.rstrip('/') ~ image_url(m.profile_photo) %}
+{% block title %}En memoria de {{ m.full_name }} · {{ site.name }}{% endblock %}
+{% block description %}{{ m.epitaph or ('Homenaje en memoria de ' ~ m.full_name ~ (' (' ~ m.years_label ~ ')' if m.years_label else '')) }}{% endblock %}
+{% block meta %}
+  <meta property="og:type" content="profile">
+  <meta property="og:title" content="En memoria de {{ m.full_name }}">
+  <meta property="og:description" content="{{ m.epitaph or 'Conoce su historia, enciende una vela y deja tu mensaje.' }}">
+  <meta property="og:image" content="{{ photo }}">
+  <meta property="og:url" content="{{ share_url }}">
+  <link rel="canonical" href="{{ share_url }}">
+  {% if m.is_private or not m.is_published %}<meta name="robots" content="noindex, nofollow">{% endif %}
+{% endblock %}
+{% block content %}
+
+{% if can_manage %}
+<div class="owner-bar no-print">
+  <div class="container">
+    <span>Estás viendo tu homenaje{% if not m.is_published %} <span class="badge badge--warn">No publicado</span>{% endif %}{% if m.pending_count %} · <strong>{{ m.pending_count }}</strong> mensaje(s) por revisar{% endif %}</span>
+    <span>
+      <a class="btn btn--sm btn--light" href="{{ url_for('dashboard.edit', memorial_id=m.id) }}">{{ icon("edit") }} Editar</a>
+      <a class="btn btn--sm btn--light" href="{{ url_for('dashboard.messages', memorial_id=m.id) }}">{{ icon("message") }} Mensajes</a>
+    </span>
+  </div>
+</div>
+{% endif %}
+
+<header class="memorial-cover theme-{{ m.theme }}">
+  <div class="container">
+    <img class="avatar" src="{{ image_url(m.profile_photo) }}" alt="Foto de {{ m.full_name }}" width="170" height="170">
+    <h1 class="memorial-cover__name">{{ m.full_name }}</h1>
+    {% if m.birth_date or m.death_date %}
+      <p class="memorial-cover__dates">{{ m.birth_date | fecha if m.birth_date }}{% if m.birth_date and m.death_date %} &nbsp;—&nbsp; {% endif %}{{ m.death_date | fecha if m.death_date }}</p>
+    {% endif %}
+    {% if m.epitaph %}<p class="memorial-cover__epitaph">“{{ m.epitaph }}”</p>{% endif %}
+  </div>
+</header>
+
+<div class="container">
+  <div class="tributes">
+    <form method="post" action="{{ url_for('memorials.tribute', slug=m.slug, kind='vela') }}" data-tribute="vela">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="tribute" type="submit">{{ icon("candle") }}<span><strong data-count>{{ "{:,}".format(m.candles_count).replace(",", ".") }}</strong><small>Encender una vela</small></span></button>
+    </form>
+    <form method="post" action="{{ url_for('memorials.tribute', slug=m.slug, kind='flor') }}" data-tribute="flor">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="tribute" type="submit">{{ icon("flower") }}<span><strong data-count>{{ "{:,}".format(m.flowers_count).replace(",", ".") }}</strong><small>Dejar una flor</small></span></button>
+    </form>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Secciones del homenaje" data-tabs>
+    <button role="tab" id="tab-historia" aria-controls="historia" aria-selected="true" data-hash="historia">{{ icon("heart") }} Su historia</button>
+    {% if m.photos %}<button role="tab" id="tab-fotos" aria-controls="fotos" aria-selected="false" tabindex="-1" data-hash="fotos">{{ icon("photo") }} Fotos ({{ m.photos|length }})</button>{% endif %}
+    {% if m.videos %}<button role="tab" id="tab-videos" aria-controls="videos" aria-selected="false" tabindex="-1" data-hash="videos">{{ icon("play") }} Videos</button>{% endif %}
+    {% if m.allow_messages or m.approved_messages %}<button role="tab" id="tab-mensajes" aria-controls="mensajes" aria-selected="false" tabindex="-1" data-hash="mensajes">{{ icon("message") }} Mensajes ({{ m.approved_messages|length }})</button>{% endif %}
+  </div>
+
+  <section id="historia" class="panel narrow" role="tabpanel" aria-labelledby="tab-historia">
+    <div class="facts">
+      {% if m.kind == "mascota" %}<span>{{ icon("pet") }} Nuestra mascota</span>{% endif %}
+      {% if m.birth_place %}<span>Nació en {{ m.birth_place }}</span>{% endif %}
+      {% if m.age is not none %}<span>Vivió {{ m.age }} años</span>{% endif %}
+    </div>
+    {% if m.biography %}
+      <div class="bio">{% for para in m.biography.split('\n\n') if para.strip() %}<p>{{ para.strip() }}</p>{% endfor %}</div>
+    {% else %}
+      <p class="center muted">Pronto compartiremos aquí su historia.</p>
+    {% endif %}
+    {% if m.timeline %}
+      <h2 class="center">Línea de vida</h2>
+      <div class="timeline">
+        {% for ev in m.timeline %}
+        <div class="timeline__item">
+          <div class="timeline__year">{{ ev.year }}</div>
+          <strong>{{ ev.title }}</strong>
+          {% if ev.description %}<p>{{ ev.description }}</p>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+
+  {% if m.photos %}
+  <section id="fotos" class="panel" role="tabpanel" aria-labelledby="tab-fotos" hidden>
+    <div class="gallery">
+      {% for p in m.photos %}
+      <button type="button" class="gallery__item" data-gallery-item data-full="{{ image_url(p.filename) }}" data-caption="{{ p.caption or '' }}">
+        <img src="{{ image_url(p.filename) }}" alt="{{ p.caption or 'Foto de ' ~ m.full_name }}" loading="lazy">
+        {% if p.caption %}<span class="gallery__cap">{{ p.caption }}</span>{% endif %}
+      </button>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if m.videos %}
+  <section id="videos" class="panel" role="tabpanel" aria-labelledby="tab-videos" hidden>
+    <div class="videos">
+      {% for v in m.videos %}
+      <div>
+        <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{{ v.youtube_id }}" title="{{ v.title or 'Video del homenaje' }}" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+        {% if v.title %}<p class="video-title">{{ v.title }}</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if m.allow_messages or m.approved_messages %}
+  <section id="mensajes" class="panel narrow" role="tabpanel" aria-labelledby="tab-mensajes" hidden>
+    {% if m.allow_messages %}
+    <form class="card form" method="post" action="{{ url_for('memorials.post_message', slug=m.slug) }}">
+      <h2>Deja tu mensaje</h2>
+      {{ form.hidden_tag() }}
+      {{ honeypot(form.website) }}
+      <div class="form-row">
+        {{ field(form.author_name, maxlength=80, autocomplete="name") }}
+        {{ field(form.relationship_label, maxlength=60) }}
+      </div>
+      {{ field(form.message, rows=4, maxlength=2000, placeholder="Comparte un recuerdo, una anécdota o unas palabras para la familia…") }}
+      {% if m.moderate_messages %}<p class="hint muted">La familia revisa los mensajes antes de publicarlos.</p>{% endif %}
+      {{ form.submit(class="btn btn--wine") }}
+    </form>
+    {% endif %}
+    <div class="messages">
+      {% for msg in m.approved_messages %}
+      <article class="msg">
+        <p class="msg__text">{{ msg.message }}</p>
+        <p class="msg__meta"><strong>{{ msg.author_name }}</strong>{% if msg.relationship_label %} · {{ msg.relationship_label }}{% endif %} · {{ msg.created_at | fecha }}</p>
+      </article>
+      {% else %}
+      <p class="center muted">Aún no hay mensajes. Sé la primera persona en dejar un recuerdo.</p>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="share no-print">
+    <a class="btn btn--light btn--sm" href="https://wa.me/?text={{ ('En memoria de ' ~ m.full_name ~ ': ' ~ share_url) | urlencode }}" target="_blank" rel="noopener">{{ icon("whatsapp") }} WhatsApp</a>
+    <a class="btn btn--light btn--sm" href="https://www.facebook.com/sharer/sharer.php?u={{ share_url | urlencode }}" target="_blank" rel="noopener">{{ icon("facebook") }} Facebook</a>
+    <button class="btn btn--light btn--sm" type="button" data-copy="{{ share_url }}">{{ icon("link") }} Copiar enlace</button>
+    <button class="btn btn--light btn--sm" type="button" data-share="{{ share_url }}" data-title="En memoria de {{ m.full_name }}">{{ icon("share") }} Compartir</button>
+  </div>
+  <div class="qr-mini">
+    <img src="{{ url_for('memorials.qr', slug=m.slug, fmt='svg') }}" alt="Código QR de este homenaje" width="96" height="96">
+    <span>Escanea para volver a este homenaje<br>o compártelo con la familia.</span>
+  </div>
+  <div class="spacer"></div>
+</div>
+
+<div class="lightbox" data-lightbox role="dialog" aria-modal="true" aria-label="Visor de fotos">
+  <button class="lightbox__btn lightbox__close" type="button" aria-label="Cerrar">&times;</button>
+  <button class="lightbox__btn lightbox__prev" type="button" aria-label="Anterior">&#8249;</button>
+  <figure><img alt=""><figcaption></figcaption></figure>
+  <button class="lightbox__btn lightbox__next" type="button" aria-label="Siguiente">&#8250;</button>
+</div>
+{% endblock %}

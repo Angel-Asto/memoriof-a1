@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Política de privacidad · {{ site.name }}{% endblock %}
+{% block content %}
+<article class="legal narrow">
+  <h1>Política de privacidad</h1>
+  <p class="muted">Documento base, pendiente de revisión legal antes del lanzamiento comercial.</p>
+
+  <h2>Qué datos recopilamos</h2>
+  <p>Datos de tu cuenta (nombre, correo y contraseña cifrada), el contenido que publicas en los homenajes (textos, fechas, fotos y enlaces a videos), los mensajes que dejan los visitantes y los datos que nos envías por el formulario de contacto.</p>
+
+  <h2>Cómo los protegemos</h2>
+  <p>Las contraseñas se guardan con hash seguro y nunca en texto plano. Eliminamos automáticamente los metadatos de las fotos (incluida la ubicación GPS). No guardamos la dirección IP de los visitantes: solo una huella cifrada para evitar spam. Todo el tráfico se sirve mediante HTTPS.</p>
+
+  <h2>Para qué los usamos</h2>
+  <p>Solo para prestar el servicio: mostrar los homenajes, permitirte administrarlos y responder tus consultas. No vendemos ni compartimos tus datos con terceros con fines publicitarios.</p>
+
+  <h2>Tus derechos</h2>
+  <p>Puedes acceder, corregir o eliminar tu información en cualquier momento desde tu panel, o escribiéndonos{% if site.email %} a <a href="mailto:{{ site.email }}">{{ site.email }}</a>{% endif %}. Conforme a la Ley N° 19.628 sobre protección de la vida privada.</p>
+
+  <h2>Homenajes privados</h2>
+  <p>Si eliges la opción privada, el homenaje solo será visible para quienes ingresen el código de acceso que tú definas, y no aparecerá en buscadores.</p>
+</article>
+{% endblock %}

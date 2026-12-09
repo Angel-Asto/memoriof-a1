@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field %}
+{% block title %}Recuperar contraseña · {{ site.name }}{% endblock %}
+{% block content %}
+<section class="auth container">
+  <form class="card form" method="post" novalidate>
+    <h1>Recuperar acceso</h1>
+    <p class="sub">Te enviaremos un enlace para crear una nueva contraseña.</p>
+    {{ form.hidden_tag() }}
+    {{ field(form.email, autocomplete="email", autofocus=true) }}
+    {{ form.submit(class="btn btn--block") }}
+    <p class="alt"><a href="{{ url_for('auth.login') }}">Volver a ingresar</a></p>
+  </form>
+</section>
+{% endblock %}

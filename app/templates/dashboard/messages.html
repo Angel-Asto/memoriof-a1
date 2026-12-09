@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Mensajes · {{ memorial.full_name }}{% endblock %}
+{% block content %}
+<section class="dash container">
+  <div class="dash__head">
+    <div>
+      <p class="crumbs"><a href="{{ url_for('dashboard.home') }}">Mis homenajes</a> / <a href="{{ url_for('dashboard.edit', memorial_id=memorial.id) }}">{{ memorial.full_name }}</a> / Mensajes</p>
+      <h1>Libro de condolencias</h1>
+    </div>
+  </div>
+  <div class="tabs">
+    {% for key, label in [('pendiente', 'Por revisar'), ('aprobado', 'Publicados'), ('oculto', 'Ocultos')] %}
+      <a href="{{ url_for('dashboard.messages', memorial_id=memorial.id, estado=key) }}" aria-selected="{{ 'true' if status == key else 'false' }}">{{ label }} ({{ counts[key] }})</a>
+    {% endfor %}
+  </div>
+  <div class="messages narrow">
+    {% for msg in items %}
+    <article class="msg">
+      <p class="msg__text">{{ msg.message }}</p>
+      <p class="msg__meta"><strong>{{ msg.author_name }}</strong>{% if msg.relationship_label %} · {{ msg.relationship_label }}{% endif %} · {{ msg.created_at | fecha }}</p>
+      <div class="tool-row">
+        {% for action, label in [('aprobado', 'Publicar'), ('oculto', 'Ocultar'), ('pendiente', 'Volver a revisión')] if action != status %}
+        <form class="inline" method="post" action="{{ url_for('dashboard.moderate', memorial_id=memorial.id, message_id=msg.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="{{ action }}">
+          <button type="submit">{{ label }}</button>
+        </form>
+        {% endfor %}
+        <form class="inline" method="post" action="{{ url_for('dashboard.moderate', memorial_id=memorial.id, message_id=msg.id) }}" data-confirm="¿Eliminar este mensaje definitivamente?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="eliminar">
+          <button type="submit" class="danger">Eliminar</button>
+        </form>
+      </div>
+    </article>
+    {% else %}
+    <div class="empty">{{ icon("message") }}<p class="muted">No hay mensajes en esta sección.</p></div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

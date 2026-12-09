@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, honeypot %}
+{% block nav_class %}nav--overlay{% endblock %}
+{% block content %}
+
+<section class="hero">
+  <div class="hero__glow"></div>
+  <div class="container hero__content">
+    <span class="eyebrow">Homenajes digitales con código QR</span>
+    <h1>“Recordar es una forma de volver a encontrarnos”</h1>
+    <p class="lead">Creamos una página única para honrar la vida de quienes amamos —personas y mascotas—, con su historia, fotos, videos y los mensajes de quienes los recuerdan. Un código QR en la lápida, el nicho o la urna la mantiene siempre cerca.</p>
+    <div class="hero__cta">
+      <a class="btn btn--gold" href="{{ url_for('auth.register') }}">Crear un homenaje</a>
+      {% if demo %}<a class="btn btn--ghost" href="{{ url_for('memorials.view', slug=demo.slug) }}">Ver un ejemplo</a>
+      {% else %}<a class="btn btn--ghost" href="#como-funciona">Cómo funciona</a>{% endif %}
+    </div>
+    <div class="hero__trust">
+      <span>{{ icon("shield") }} Datos protegidos</span>
+      <span>{{ icon("lock") }} Opción privada con código</span>
+      <span>{{ icon("pet") }} También para mascotas</span>
+    </div>
+  </div>
+  <a class="scroll-cue" href="#como-funciona" aria-label="Bajar"></a>
+</section>
+
+<section id="como-funciona" class="section section--paper">
+  <div class="container">
+    <div class="section__head reveal">
+      <span class="eyebrow">Cómo funciona</span>
+      <h2>Un recuerdo vivo, en tres pasos</h2>
+      <p>Sin conocimientos técnicos. Tú cuentas la historia; nosotros nos encargamos del resto.</p>
+    </div>
+    <div class="steps">
+      <div class="step reveal">{{ icon("edit") }}<h3>Crea el homenaje</h3><p>Escribe su biografía, sube fotos y videos, y arma una línea de vida con los momentos más importantes.</p></div>
+      <div class="step reveal">{{ icon("qr") }}<h3>Recibe tu código QR</h3><p>Descárgalo al instante o pide tu placa grabada en acero o madera, lista para instalar.</p></div>
+      <div class="step reveal">{{ icon("heart") }}<h3>Comparte y recuerda</h3><p>Quien escanee el código podrá conocer su historia, encender una vela y dejar un mensaje.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--dark">
+  <div class="container">
+    <div class="section__head reveal">
+      <span class="eyebrow">Todo lo que incluye</span>
+      <h2>Pensado con cariño, construido para durar</h2>
+    </div>
+    <div class="features">
+      <div class="feature reveal">{{ icon("photo") }}<div><h3>Galería de recuerdos</h3><p>Fotos optimizadas automáticamente, con descripciones y visor a pantalla completa.</p></div></div>
+      <div class="feature reveal">{{ icon("play") }}<div><h3>Videos</h3><p>Agrega videos de YouTube: discursos, celebraciones o canciones favoritas.</p></div></div>
+      <div class="feature reveal">{{ icon("message") }}<div><h3>Libro de condolencias</h3><p>Familia y amigos dejan sus mensajes. Tú decides cuáles se publican.</p></div></div>
+      <div class="feature reveal">{{ icon("candle") }}<div><h3>Velas y flores virtuales</h3><p>Un gesto simple para acompañar a la familia desde cualquier lugar.</p></div></div>
+      <div class="feature reveal">{{ icon("lock") }}<div><h3>Privacidad a tu medida</h3><p>Público o protegido con código. Eliminamos la ubicación GPS de tus fotos.</p></div></div>
+      <div class="feature reveal">{{ icon("edit") }}<div><h3>Edítalo cuando quieras</h3><p>El QR nunca cambia: actualiza el contenido desde tu panel en cualquier momento.</p></div></div>
+    </div>
+  </div>
+</section>
+
+{% if demo %}
+<section class="section">
+  <div class="container">
+    <div class="demo-card reveal">
+      <div class="demo-card__media">
+        <img src="{{ image_url(demo.photos[0].filename) if demo.photos else image_url(demo.profile_photo) }}" alt="Homenaje de ejemplo" loading="lazy">
+        <div class="demo-card__badge">
+          <img src="{{ url_for('memorials.qr', slug=demo.slug, fmt='png') }}" alt="Código QR del ejemplo" width="64" height="64">
+          <span>Escanéalo con<br>la cámara del celular</span>
+        </div>
+      </div>
+      <div>
+        <span class="eyebrow">Ejemplo real</span>
+        <h2>{{ demo.full_name }}</h2>
+        <p class="muted">{{ demo.years_label }} · {{ demo.epitaph }}</p>
+        <p>Recorre un homenaje completo: biografía, línea de vida, galería y libro de condolencias. Así se verá la página de tu ser querido.</p>
+        <a class="btn" href="{{ url_for('memorials.view', slug=demo.slug) }}">Ver el homenaje de ejemplo</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section id="planes" class="section section--paper">
+  <div class="container">
+    <div class="section__head reveal">
+      <span class="eyebrow">Planes</span>
+      <h2>Elige cómo quieres recordarle</h2>
+      <p>Pago único, sin mensualidades. Todos los planes incluyen la página de homenaje para siempre.</p>
+    </div>
+    <div class="plans">
+      {% for p in plans %}
+      <article class="plan{% if p.highlight %} plan--featured{% endif %} reveal">
+        {% if p.highlight %}<span class="plan__tag">Más elegido</span>{% endif %}
+        <h3>{{ p.name }}</h3>
+        <p class="plan__price">{{ p.price | clp }}</p>
+        <p class="plan__period">{{ p.period }}</p>
+        <ul>{% for f in p.features %}<li>{{ icon("check") }}<span>{{ f }}</span></li>{% endfor %}</ul>
+        <a class="btn {{ 'btn--gold' if p.highlight else 'btn--light' }} btn--block" href="{{ url_for('main.index', plan=p.id) }}#contacto">Lo quiero</a>
+      </article>
+      {% endfor %}
+    </div>
+    <p class="note">¿Eres funeraria, cementerio o veterinaria? <a href="{{ url_for('main.index', plan='empresa') }}#contacto">Conoce nuestros convenios</a>.</p>
+  </div>
+</section>
+
+<section id="preguntas" class="section">
+  <div class="narrow">
+    <div class="section__head reveal">
+      <span class="eyebrow">Preguntas frecuentes</span>
+      <h2>Resolvemos tus dudas</h2>
+    </div>
+    <div class="faq">
+      {% for q, a in faq %}
+      <details class="reveal"><summary>{{ q }}</summary><p>{{ a }}</p></details>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section id="contacto" class="section section--paper">
+  <div class="container contact-grid">
+    <div class="reveal">
+      <span class="eyebrow">Contacto</span>
+      <h2>Estamos para acompañarte</h2>
+      <p class="muted">Cuéntanos qué necesitas y te ayudamos a crear un homenaje a la altura de esa vida. Respondemos en menos de 24 horas hábiles.</p>
+      <div class="contact-info">
+        {% if site.whatsapp_url %}<a href="{{ site.whatsapp_url }}" target="_blank" rel="noopener">{{ icon("whatsapp") }} WhatsApp +{{ site.whatsapp }}</a>{% endif %}
+        {% if site.email %}<a href="mailto:{{ site.email }}">{{ icon("mail") }} {{ site.email }}</a>{% endif %}
+        {% if site.instagram %}<a href="{{ site.instagram }}" target="_blank" rel="noopener">{{ icon("instagram") }} Instagram</a>{% endif %}
+      </div>
+    </div>
+    <form class="card form reveal" method="post" action="{{ url_for('main.contact') }}" novalidate>
+      {{ form.hidden_tag() }}
+      {{ honeypot(form.website) }}
+      <div class="form-row">
+        {{ field(form.name, autocomplete="name", maxlength=120) }}
+        {{ field(form.email, autocomplete="email", maxlength=255) }}
+      </div>
+      <div class="form-row">
+        {{ field(form.phone, autocomplete="tel", maxlength=40, placeholder="+56 9 ...") }}
+        {{ field(form.plan) }}
+      </div>
+      {{ field(form.message, rows=5, maxlength=3000, placeholder="Cuéntanos sobre el homenaje que quieres crear…") }}
+      <p class="hint muted">Al enviar aceptas nuestra <a href="{{ url_for('main.privacy') }}">política de privacidad</a>.</p>
+      {{ form.submit(class="btn btn--wine btn--block") }}
+    </form>
+  </div>
+</section>
+{% endblock %}

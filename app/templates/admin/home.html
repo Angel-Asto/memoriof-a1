@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Administración · {{ site.name }}{% endblock %}
+{% block content %}
+<section class="dash container">
+  <div class="dash__head"><h1>Administración</h1></div>
+  <div class="stats">
+    <div class="stat"><strong>{{ stats.contactos_pendientes }}</strong><span>contactos por responder</span></div>
+    <div class="stat"><strong>{{ stats.usuarios }}</strong><span>clientes</span></div>
+    <div class="stat"><strong>{{ stats.homenajes }}</strong><span>homenajes</span></div>
+    <div class="stat"><strong>{{ stats.visitas }}</strong><span>visitas totales</span></div>
+    <div class="stat"><strong>{{ stats.velas }}</strong><span>velas encendidas</span></div>
+    <div class="stat"><strong>{{ stats.mensajes }}</strong><span>mensajes</span></div>
+  </div>
+
+  <div id="contactos" class="card">
+    <h2>Solicitudes de contacto</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Fecha</th><th>Cliente</th><th>Plan</th><th>Mensaje</th><th></th></tr></thead>
+      <tbody>
+      {% for c in contacts %}
+        <tr class="{{ 'is-done' if c.handled }}">
+          <td>{{ c.created_at.strftime('%d-%m-%Y %H:%M') }}</td>
+          <td><strong>{{ c.name }}</strong><br><a href="mailto:{{ c.email }}">{{ c.email }}</a>{% if c.phone %}<br>{{ c.phone }}{% endif %}</td>
+          <td>{{ c.plan or '—' }}</td>
+          <td class="pre">{{ c.message }}</td>
+          <td>
+            <form method="post" action="{{ url_for('admin.toggle_contact', contact_id=c.id) }}">
+              {{ form.hidden_tag() }}
+              <button class="btn btn--sm btn--light">{{ 'Reabrir' if c.handled else 'Atendido' }}</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}<tr><td colspan="5" class="muted">Sin solicitudes todavía.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+
+  <div id="homenajes" class="card">
+    <h2>Homenajes recientes</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Nombre</th><th>Cliente</th><th>Estado</th><th>Visitas</th><th></th></tr></thead>
+      <tbody>
+      {% for m in memorials %}
+        <tr>
+          <td><a href="{{ url_for('memorials.view', slug=m.slug) }}" target="_blank">{{ m.full_name }}</a></td>
+          <td>{{ m.owner.email }}</td>
+          <td>{{ 'Publicado' if m.is_published else 'Oculto' }}{{ ' · privado' if m.is_private }}</td>
+          <td>{{ m.views_count }}</td>
+          <td>
+            <form method="post" action="{{ url_for('admin.toggle_memorial', memorial_id=m.id) }}">
+              {{ form.hidden_tag() }}
+              <button class="btn btn--sm btn--light">{{ 'Despublicar' if m.is_published else 'Publicar' }}</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+
+  <div id="usuarios" class="card">
+    <h2>Clientes</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Nombre</th><th>Correo</th><th>Registro</th><th>Homenajes</th><th></th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr class="{{ 'is-done' if not u.is_active_account }}">
+          <td>{{ u.name }}{% if u.is_admin %} <span class="badge">admin</span>{% endif %}</td>
+          <td>{{ u.email }}</td>
+          <td>{{ u.created_at.strftime('%d-%m-%Y') }}</td>
+          <td>{{ u.memorials|length }}</td>
+          <td>
+            {% if u.id != current_user.id %}
+            <form method="post" action="{{ url_for('admin.toggle_user', user_id=u.id) }}">
+              {{ form.hidden_tag() }}
+              <button class="btn btn--sm btn--light">{{ 'Desactivar' if u.is_active_account else 'Activar' }}</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+</section>
+{% endblock %}

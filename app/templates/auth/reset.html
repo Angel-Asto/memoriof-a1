@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field %}
+{% block title %}Nueva contraseña · {{ site.name }}{% endblock %}
+{% block content %}
+<section class="auth container">
+  <form class="card form" method="post" novalidate>
+    <h1>Nueva contraseña</h1>
+    {{ form.hidden_tag() }}
+    {{ field(form.password, autocomplete="new-password", hint="Mínimo 10 caracteres, con letras y números o símbolos.") }}
+    {{ field(form.confirm, autocomplete="new-password") }}
+    {{ form.submit(class="btn btn--block") }}
+  </form>
+</section>
+{% endblock %}

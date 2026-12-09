@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field %}
+{% block title %}Homenaje privado · {{ site.name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="locked">
+  <div class="container">
+    <form class="card form" method="post" action="{{ url_for('memorials.unlock', slug=memorial.slug) }}">
+      {{ icon("lock") }}
+      <h1>Homenaje privado</h1>
+      <p class="muted">La familia protegió este homenaje. Ingresa el código de acceso que te compartieron.</p>
+      {{ form.hidden_tag() }}
+      {{ field(form.code, autocomplete="off", autofocus=true) }}
+      {{ form.submit(class="btn btn--block") }}
+    </form>
+  </div>
+</section>
+{% endblock %}

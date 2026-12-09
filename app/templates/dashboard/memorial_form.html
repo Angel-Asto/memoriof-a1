@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, check %}
+{% block title %}{{ 'Editar ' ~ memorial.full_name if memorial else 'Nuevo homenaje' }} · {{ site.name }}{% endblock %}
+{% block content %}
+<section class="dash container">
+  <div class="dash__head">
+    <div>
+      <p class="crumbs"><a href="{{ url_for('dashboard.home') }}">Mis homenajes</a> / {{ memorial.full_name if memorial else 'Nuevo' }}</p>
+      <h1>{{ 'Editar homenaje' if memorial else 'Nuevo homenaje' }}</h1>
+    </div>
+    {% if memorial %}
+    <div>
+      <a class="btn btn--light btn--sm" href="{{ url_for('memorials.view', slug=memorial.slug) }}" target="_blank">{{ icon("eye") }} Ver página</a>
+      <a class="btn btn--light btn--sm" href="{{ url_for('dashboard.qr', memorial_id=memorial.id) }}">{{ icon("qr") }} Código QR</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="editor">
+    <nav class="editor__nav" aria-label="Secciones">
+      <a href="#datos">Datos y biografía</a>
+      {% if memorial %}
+      <a href="#fotos">Fotos ({{ memorial.photos|length }})</a>
+      <a href="#videos">Videos ({{ memorial.videos|length }})</a>
+      <a href="#linea">Línea de vida ({{ memorial.timeline|length }})</a>
+      <a href="{{ url_for('dashboard.messages', memorial_id=memorial.id) }}">Mensajes{% if memorial.pending_count %} ({{ memorial.pending_count }}){% endif %}</a>
+      <a href="#zona-peligro">Eliminar</a>
+      {% endif %}
+    </nav>
+
+    <div>
+      <form id="datos" class="card form" method="post" enctype="multipart/form-data" novalidate>
+        <h2>Datos y biografía</h2>
+        {{ form.hidden_tag() }}
+        <div class="form-row">
+          {{ field(form.kind) }}
+          {{ field(form.full_name, maxlength=160) }}
+        </div>
+        <div class="form-row">
+          {{ field(form.birth_date) }}
+          {{ field(form.death_date) }}
+          {{ field(form.birth_place, maxlength=160) }}
+        </div>
+        {{ field(form.epitaph, maxlength=240) }}
+        {{ field(form.biography, rows=12, maxlength=20000, hint="Separa los párrafos con una línea en blanco.") }}
+        <div class="form-row">
+          {{ field(form.profile_photo, accept="image/*", hint="Se recorta en círculo. Eliminamos los datos de ubicación de la foto.") }}
+          {{ field(form.theme) }}
+        </div>
+        <div class="form-row">
+          {{ field(form.visibility) }}
+          <div data-access-code>{{ field(form.access_code, hint="Compártelo solo con familia y amigos.") }}</div>
+        </div>
+        {{ check(form.allow_messages) }}
+        {{ check(form.moderate_messages, hint="Recomendado: así nada se publica sin tu aprobación.") }}
+        {{ check(form.is_published, hint="Desmárcalo para trabajar en borrador; solo tú podrás verlo.") }}
+        {{ form.submit(class="btn btn--wine", value="Guardar cambios" if memorial else "Crear homenaje") }}
+      </form>
+
+      {% if memorial %}
+      <div id="fotos" class="card">
+        <h2>Fotos</h2>
+        <form class="form" method="post" action="{{ url_for('dashboard.upload_photos', memorial_id=memorial.id) }}" enctype="multipart/form-data">
+          {{ photo_form.hidden_tag() }}
+          {{ field(photo_form.photos, accept="image/*", hint="Puedes seleccionar varias a la vez. JPG, PNG, WEBP o GIF.") }}
+          {{ photo_form.submit(class="btn btn--sm") }}
+        </form>
+        {% if memorial.photos %}
+        <div class="photo-admin">
+          {% for p in memorial.photos %}
+          <div class="photo-admin__item">
+            <img src="{{ image_url(p.filename) }}" alt="{{ p.caption or '' }}" loading="lazy">
+            <form method="post" action="{{ url_for('dashboard.photo_action', memorial_id=memorial.id, photo_id=p.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="text" name="caption" value="{{ p.caption or '' }}" maxlength="200" placeholder="Descripción" aria-label="Descripción de la foto">
+              <div class="tool-row">
+                <button name="action" value="caption">Guardar</button>
+                <button name="action" value="portada" title="Usar como foto principal">Principal</button>
+                <button name="action" value="subir" aria-label="Mover antes">&uarr;</button>
+                <button name="action" value="bajar" aria-label="Mover después">&darr;</button>
+                <button name="action" value="eliminar" class="danger" data-confirm="¿Eliminar esta foto?">Eliminar</button>
+              </div>
+            </form>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <div id="videos" class="card">
+        <h2>Videos</h2>
+        <form class="form" method="post" action="{{ url_for('dashboard.add_video', memorial_id=memorial.id) }}">
+          {{ video_form.hidden_tag() }}
+          <div class="form-row">
+            {{ field(video_form.url, placeholder="https://www.youtube.com/watch?v=...") }}
+            {{ field(video_form.title, maxlength=160) }}
+          </div>
+          {{ video_form.submit(class="btn btn--sm") }}
+        </form>
+        <ul class="list-plain">
+          {% for v in memorial.videos %}
+          <li>
+            <span>{{ icon("play") }} {{ v.title or 'Video ' ~ loop.index }} <span class="muted">({{ v.youtube_id }})</span></span>
+            <form method="post" action="{{ url_for('dashboard.delete_video', memorial_id=memorial.id, video_id=v.id) }}" data-confirm="¿Quitar este video?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--sm btn--light">Quitar</button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div id="linea" class="card">
+        <h2>Línea de vida</h2>
+        <form class="form" method="post" action="{{ url_for('dashboard.add_event', memorial_id=memorial.id) }}">
+          {{ timeline_form.hidden_tag() }}
+          <div class="form-row">
+            {{ field(timeline_form.year, min=1800, max=2100) }}
+            {{ field(timeline_form.title, maxlength=160, placeholder="Ej.: Se gradúa de profesora") }}
+          </div>
+          {{ field(timeline_form.description, maxlength=500) }}
+          {{ timeline_form.submit(class="btn btn--sm") }}
+        </form>
+        <ul class="list-plain">
+          {% for ev in memorial.timeline %}
+          <li>
+            <span><strong>{{ ev.year }}</strong> · {{ ev.title }}{% if ev.description %} <span class="muted">— {{ ev.description }}</span>{% endif %}</span>
+            <form method="post" action="{{ url_for('dashboard.delete_event', memorial_id=memorial.id, event_id=ev.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--sm btn--light">Quitar</button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <form id="zona-peligro" class="card form danger-zone" method="post" action="{{ url_for('dashboard.delete', memorial_id=memorial.id) }}" data-confirm="Esta acción no se puede deshacer. ¿Eliminar el homenaje con todas sus fotos y mensajes?">
+        <h2>Eliminar homenaje</h2>
+        <p class="muted">Se borrarán definitivamente la página, sus fotos, videos y mensajes. El código QR dejará de funcionar.</p>
+        {{ action_form.hidden_tag() }}
+        <div class="field">
+          <label for="confirm_name">Escribe <strong>{{ memorial.full_name }}</strong> para confirmar</label>
+          <input id="confirm_name" type="text" name="confirm_name" autocomplete="off">
+        </div>
+        <button class="btn btn--danger" type="submit">Eliminar definitivamente</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

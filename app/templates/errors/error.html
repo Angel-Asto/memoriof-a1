@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · {{ site.name }}{% endblock %}
+{% block content %}
+<section class="error-page">
+  <div class="narrow">
+    <div class="code">{{ code }}</div>
+    <h1>{{ title }}</h1>
+    <p class="muted">{{ text }}</p>
+    <a class="btn" href="{{ url_for('main.index') }}">Volver al inicio</a>
+  </div>
+</section>
+{% endblock %}

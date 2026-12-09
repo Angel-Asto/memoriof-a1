@@ -1,0 +1,24 @@
+# Entorno y secretos
+.env
+.venv/
+venv/
+*.env.local
+
+# Datos locales (base SQLite, fotos subidas, credenciales de prueba)
+instance/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+.claude/settings.local.json
+.claude/

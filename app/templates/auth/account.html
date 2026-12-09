@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field %}
+{% block title %}Seguridad de la cuenta · {{ site.name }}{% endblock %}
+{% block content %}
+<section class="auth container">
+  <form class="card form" method="post" novalidate>
+    <h1>Cambiar contraseña</h1>
+    <p class="sub">Al cambiarla se cerrará la sesión en tus otros dispositivos.</p>
+    {{ form.hidden_tag() }}
+    {{ field(form.current, autocomplete="current-password") }}
+    {{ field(form.password, autocomplete="new-password", hint="Mínimo 10 caracteres, con letras y números o símbolos.") }}
+    {{ field(form.confirm, autocomplete="new-password") }}
+    {{ form.submit(class="btn btn--block") }}
+    <p class="alt"><a href="{{ url_for('dashboard.home') }}">Volver al panel</a></p>
+  </form>
+</section>
+{% endblock %}

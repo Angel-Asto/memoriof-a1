@@ -1,0 +1,112 @@
+{% from "partials/icons.html" import icon %}<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ site.name }} · Homenajes con código QR{% endblock %}</title>
+  <meta name="description" content="{% block description %}Páginas en memoria de tus seres queridos y mascotas, con código QR para lápidas, nichos y urnas. Fotos, biografía, videos y un libro de condolencias.{% endblock %}">
+  <meta name="theme-color" content="#1f1a17">
+  {% block meta %}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ site.name }} · Recordar es volver a encontrarnos">
+  <meta property="og:description" content="Homenajes digitales con código QR para quienes amamos.">
+  <meta property="og:image" content="{{ url_for('static', filename='img/logo.png', _external=True) }}">
+  {% endblock %}
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=3">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+<header class="nav {% block nav_class %}{% endblock %}" data-nav>
+  <div class="container nav__inner">
+    <a class="brand" href="{{ url_for('main.index') }}" aria-label="{{ site.name }} — inicio">
+      <img src="{{ url_for('static', filename='img/logo-nav.png') }}" alt="" width="40" height="40">
+      <span>In<em>Memory</em>Of</span>
+    </a>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu" data-nav-toggle>
+      {{ icon("menu") }}<span class="sr-only">Abrir menú</span>
+    </button>
+    <nav id="menu" class="nav__menu" aria-label="Principal">
+      <a href="{{ url_for('main.index') }}#como-funciona">Cómo funciona</a>
+      <a href="{{ url_for('main.index') }}#planes">Planes</a>
+      <a href="{{ url_for('main.index') }}#preguntas">Preguntas</a>
+      <a href="{{ url_for('main.index') }}#contacto">Contacto</a>
+      {% if current_user.is_authenticated %}
+        {% if current_user.is_admin %}<a href="{{ url_for('admin.home') }}">Admin</a>{% endif %}
+        <a class="btn btn--sm btn--gold" href="{{ url_for('dashboard.home') }}">Mi panel</a>
+        <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="linklike" type="submit">Salir</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}">Ingresar</a>
+        <a class="btn btn--sm btn--gold" href="{{ url_for('auth.register') }}">Crear homenaje</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flashes" role="status" aria-live="polite">
+    {% for category, message in messages %}
+      <div class="flash flash--{{ category }}" data-flash>
+        <span>{{ message }}</span>
+        <button type="button" class="flash__close" aria-label="Cerrar" data-flash-close>&times;</button>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<main id="contenido">
+{% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="container footer__grid">
+    <div>
+      <a class="brand brand--footer" href="{{ url_for('main.index') }}">
+        <img src="{{ url_for('static', filename='img/logo-nav.png') }}" alt="" width="40" height="40">
+        <span>In<em>Memory</em>Of</span>
+      </a>
+      <p class="muted">Recordar es una forma de volver a encontrarnos.</p>
+    </div>
+    <div>
+      <h4>Plataforma</h4>
+      <a href="{{ url_for('main.index') }}#como-funciona">Cómo funciona</a>
+      <a href="{{ url_for('main.index') }}#planes">Planes y precios</a>
+      <a href="{{ url_for('auth.register') }}">Crear un homenaje</a>
+    </div>
+    <div>
+      <h4>Legal</h4>
+      <a href="{{ url_for('main.privacy') }}">Privacidad</a>
+      <a href="{{ url_for('main.terms') }}">Términos de uso</a>
+    </div>
+    <div>
+      <h4>Síguenos</h4>
+      <div class="social">
+        {% if site.instagram %}<a href="{{ site.instagram }}" rel="noopener" target="_blank" aria-label="Instagram">{{ icon("instagram") }}</a>{% endif %}
+        {% if site.facebook %}<a href="{{ site.facebook }}" rel="noopener" target="_blank" aria-label="Facebook">{{ icon("facebook") }}</a>{% endif %}
+        {% if site.tiktok %}<a href="{{ site.tiktok }}" rel="noopener" target="_blank" aria-label="TikTok">{{ icon("tiktok") }}</a>{% endif %}
+        {% if site.whatsapp_url %}<a href="{{ site.whatsapp_url }}" rel="noopener" target="_blank" aria-label="WhatsApp">{{ icon("whatsapp") }}</a>{% endif %}
+        {% if site.email %}<a href="mailto:{{ site.email }}" aria-label="Correo">{{ icon("mail") }}</a>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="container footer__legal">© {{ site.name }}. Todos los derechos reservados.</div>
+</footer>
+
+{% if site.whatsapp_url %}
+<a class="wa-float" href="{{ site.whatsapp_url }}?text={{ 'Hola, quiero información sobre InMemoryOf' | urlencode }}" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">{{ icon("whatsapp") }}</a>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/app.js') }}?v=3" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

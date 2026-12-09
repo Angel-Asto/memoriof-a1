@@ -1,0 +1,7 @@
+.venv
+.git
+instance
+legacy
+.env
+__pycache__
+.pytest_cache

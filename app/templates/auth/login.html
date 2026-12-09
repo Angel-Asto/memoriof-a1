@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "partials/forms.html" import field, check %}
+{% block title %}Ingresar · {{ site.name }}{% endblock %}
+{% block content %}
+<section class="auth container">
+  <form class="card form" method="post" novalidate>
+    <h1>Bienvenido/a</h1>
+    <p class="sub">Ingresa para administrar tus homenajes.</p>
+    {{ form.hidden_tag() }}
+    {{ field(form.email, autocomplete="email", autofocus=true) }}
+    {{ field(form.password, autocomplete="current-password") }}
+    {{ check(form.remember) }}
+    {{ form.submit(class="btn btn--block") }}
+    <p class="alt"><a href="{{ url_for('auth.forgot') }}">¿Olvidaste tu contraseña?</a></p>
+    <p class="alt">¿No tienes cuenta? <a href="{{ url_for('auth.register') }}">Créala gratis</a></p>
+  </form>
+</section>
+{% endblock %}
