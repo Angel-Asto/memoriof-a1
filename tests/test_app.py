@@ -215,3 +215,82 @@ def test_youtube_parser():
     assert parse_youtube_id("https://youtube.com/shorts/dQw4w9WgXcQ") == "dQw4w9WgXcQ"
     assert parse_youtube_id("https://evil.example/watch?v=dQw4w9WgXcQ") is None
     assert parse_youtube_id("javascript:alert(1)") is None
+
+
+# ---------------------------------------------------------------- auditoría (dic. 2026)
+def _memorial_with_photo(client, **extra):
+    make_user()
+    login(client)
+    create_memorial(client, **extra)
+    m = Memorial.query.one()
+    client.post(f"/panel/{m.id}/fotos", data={"photos": [(image_bytes(size=(1200, 900)), "a.jpg")]},
+                content_type="multipart/form-data")
+    return m, Photo.query.one()
+
+
+def test_se_genera_miniatura(client, app):
+    m, photo = _memorial_with_photo(client)
+    thumb = Path(app.config["UPLOAD_FOLDER"], photo.filename.replace(".webp", "_t.webp"))
+    assert thumb.exists()
+    assert "_t.webp" in client.get(f"/m/{m.slug}").text
+
+
+def test_fotos_de_homenaje_privado_protegidas(client, app):
+    m, photo = _memorial_with_photo(client, visibility="privado", access_code="familia2024")
+    assert client.get(f"/media/{photo.filename}").status_code == 200  # el dueño sí
+    visitor = app.test_client()
+    assert visitor.get(f"/media/{photo.filename}").status_code == 404
+    assert visitor.get(f"/media/{photo.filename.replace('.webp', '_t.webp')}").status_code == 404
+    visitor.post(f"/m/{m.slug}/acceso", data={"code": "familia2024"})
+    r = visitor.get(f"/media/{photo.filename}")
+    assert r.status_code == 200 and "no-store" in r.headers["Cache-Control"]
+
+
+def test_media_huerfana_no_se_sirve(client, app):
+    Path(app.config["UPLOAD_FOLDER"], "deadbeef.webp").write_bytes(b"x")
+    assert client.get("/media/deadbeef.webp").status_code == 404
+
+
+def test_mensajes_publicos_paginados(client, app, db):
+    seed_demo()
+    m = Memorial.query.one()
+    for i in range(45):
+        db.session.add(Condolence(memorial=m, author_name=f"Persona {i}", message="Hola", status="aprobado"))
+    db.session.add(Condolence(memorial=m, author_name="Oculto", message="no", status="oculto"))
+    db.session.commit()
+    page = client.get(f"/m/{m.slug}").text
+    assert page.count('class="msg"') == 30 and "Ver más mensajes" in page and "Oculto" not in page
+    assert client.get(f"/m/{m.slug}?pagina=2").text.count('class="msg"') == 46
+
+
+def test_borrar_homenaje_borra_sus_mensajes(client, app, db):
+    make_user()
+    login(client)
+    create_memorial(client)
+    m = Memorial.query.one()
+    app.test_client().post(f"/m/{m.slug}/mensaje", data={"author_name": "A", "message": "Hola"})
+    client.post(f"/panel/{m.id}/eliminar", data={"confirm_name": m.full_name})
+    assert Memorial.query.count() == 0 and Condolence.query.count() == 0
+
+
+def test_request_id_en_respuesta(client):
+    assert len(client.get("/").headers["X-Request-ID"]) >= 8
+
+
+def test_migraciones_no_borran_datos(tmp_path):
+    """Recorrer las migraciones (bajar y subir) debe conservar fotos y mensajes."""
+    from flask_migrate import downgrade, upgrade
+
+    from app.extensions import db as _db
+
+    uri = f"sqlite:///{(tmp_path / 'm.db').as_posix()}"
+    application = create_app("testing", {"SQLALCHEMY_DATABASE_URI": uri})
+    with application.app_context():
+        upgrade()
+        seed_demo()
+        photos, msgs = Photo.query.count(), Condolence.query.count()
+        assert photos and msgs
+        downgrade(revision="ea5da3a25d54")
+        upgrade()
+        _db.session.expire_all()
+        assert Photo.query.count() == photos and Condolence.query.count() == msgs

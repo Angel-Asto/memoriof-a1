@@ -4,6 +4,7 @@ from functools import wraps
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import func
+from sqlalchemy.orm import selectinload
 
 from .extensions import db
 from .forms import EmptyForm
@@ -35,8 +36,8 @@ def home():
         "velas": db.session.query(func.coalesce(func.sum(Memorial.candles_count), 0)).scalar(),
     }
     contacts = ContactMessage.query.order_by(ContactMessage.handled, ContactMessage.created_at.desc()).limit(50).all()
-    memorials = Memorial.query.order_by(Memorial.created_at.desc()).limit(50).all()
-    users = User.query.order_by(User.created_at.desc()).limit(50).all()
+    memorials = Memorial.query.options(selectinload(Memorial.owner)).order_by(Memorial.created_at.desc()).limit(50).all()
+    users = User.query.options(selectinload(User.memorials)).order_by(User.created_at.desc()).limit(50).all()
     return render_template("admin/home.html", stats=stats, contacts=contacts, memorials=memorials,
                            users=users, form=EmptyForm())
 

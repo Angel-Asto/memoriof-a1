@@ -399,3 +399,61 @@ tr.is-done td { opacity: .55; }
   .tribute strong { font-size: 1.3rem; }
   .tribute small { font-size: .72rem; }
 }
+
+/* ---------- mejoras de diseño (dic. 2026) ---------- */
+/* Contraste AA para etiquetas doradas sobre fondo claro */
+.eyebrow { color: #8a6a25; }
+.hero .eyebrow, .section--dark .eyebrow { color: var(--gold-2); }
+
+/* Características en 3 columnas parejas */
+.features { grid-template-columns: repeat(3, 1fr); gap: 2.2rem 2.6rem; }
+@media (max-width: 960px) { .features { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 620px) { .features { grid-template-columns: 1fr; } }
+
+/* Sección de la placa */
+.plaque-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
+@media (max-width: 880px) { .plaque-grid { grid-template-columns: 1fr; gap: 3rem; } }
+.ticks { list-style: none; padding: 0; margin: 0 0 2rem; display: grid; gap: .7rem; }
+.ticks li { display: flex; gap: .6rem; align-items: flex-start; }
+.ticks .icon { color: var(--ok); margin-top: .2rem; }
+.plaque-stage { position: relative; display: grid; place-items: center; min-height: 440px; perspective: 1200px; }
+.plaque { border-radius: 18px; }
+.plaque--wood {
+  position: absolute; width: 230px; height: 300px; right: 6%; top: 8%;
+  transform: rotate(9deg);
+  background:
+    repeating-linear-gradient(95deg, rgba(0,0,0,.06) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(88deg, rgba(255,255,255,.05) 0 1px, transparent 1px 23px),
+    linear-gradient(160deg, #a8744a, #7a4f2e 60%, #5e3b21);
+  box-shadow: 0 24px 50px rgba(31,26,23,.25);
+}
+.plaque--steel {
+  position: relative; width: 290px; padding: 2.2rem 1.8rem 1.8rem; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: .35rem;
+  color: #3b3632;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.18) 0 1px, transparent 1px 3px),
+    linear-gradient(135deg, #f1f2f3 0%, #c9ccd0 28%, #eceef0 52%, #aeb3b8 78%, #dfe2e5 100%);
+  border: 1px solid #b9bdc2;
+  box-shadow: 0 30px 70px rgba(31,26,23,.28), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -2px 6px rgba(0,0,0,.12);
+  transform: rotateY(-8deg) rotateX(4deg);
+  transition: transform .6s ease;
+}
+.plaque-stage:hover .plaque--steel { transform: rotateY(0) rotateX(0); }
+.plaque__screw { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #8d9298 70%); box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+.plaque__screw:nth-child(1) { top: 12px; left: 12px; } .plaque__screw:nth-child(2) { top: 12px; right: 12px; }
+.plaque__screw:nth-child(3) { bottom: 12px; left: 12px; } .plaque__screw:nth-child(4) { bottom: 12px; right: 12px; }
+.plaque__pre { font-size: .7rem; letter-spacing: .25em; text-transform: uppercase; opacity: .7; }
+.plaque__name { font: 600 1.55rem/1.15 var(--serif); text-shadow: 0 1px 0 rgba(255,255,255,.7); }
+.plaque__years { font-size: .85rem; letter-spacing: .15em; opacity: .75; margin-bottom: .8rem; }
+.plaque__qr { width: 132px; height: 132px; background: #fff; padding: 8px; border-radius: 10px; mix-blend-mode: multiply; }
+.plaque__hint { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; opacity: .65; margin-top: .4rem; }
+
+/* Contacto: próximos pasos */
+.next-steps { list-style: none; counter-reset: ns; padding: 0; margin: 1.6rem 0 2rem; display: grid; gap: 1.1rem; }
+.next-steps li { counter-increment: ns; position: relative; padding-left: 3rem; display: grid; }
+.next-steps li::before { content: counter(ns); position: absolute; left: 0; top: 0; width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; background: var(--gold-soft); color: #7c5d17; font: 600 1.1rem var(--serif); }
+.next-steps span { color: var(--muted); font-size: .95rem; }
+
+/* Galería: placeholder mientras carga la miniatura */
+.gallery__item img { background: linear-gradient(110deg, #2d2622 30%, #3a312c 50%, #2d2622 70%); }

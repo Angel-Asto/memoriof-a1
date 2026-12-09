@@ -6,8 +6,13 @@ import os
 from pathlib import Path
 
 import click
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 from dotenv import load_dotenv
-from flask import Flask, render_template, request
+import secrets
+import time
+
+from flask import Flask, g, render_template, request, url_for
 from flask_wtf.csrf import CSRFError
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -17,10 +22,11 @@ from .extensions import csrf, db, limiter, login_manager, migrate
 load_dotenv(BASE_DIR / ".env")
 
 
-def create_app(config_name: str | None = None) -> Flask:
+def create_app(config_name: str | None = None, overrides: dict | None = None) -> Flask:
     config_name = config_name or os.getenv("FLASK_ENV_NAME") or os.getenv("APP_ENV", "development")
     app = Flask(__name__, instance_path=str(BASE_DIR / "instance"))
     app.config.from_object(CONFIGS[config_name])
+    app.config.update(overrides or {})
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
 
     if config_name == "production" and app.config["SECRET_KEY"].startswith("dev-"):
@@ -56,10 +62,41 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(admin_bp)
 
     _register_template_helpers(app)
+    _register_request_logging(app)
     _register_security_headers(app)
     _register_error_handlers(app)
     _register_cli(app)
     return app
+
+
+@event.listens_for(Engine, "connect")
+def _sqlite_foreign_keys(dbapi_connection, connection_record):
+    """SQLite no aplica las claves foráneas (ON DELETE CASCADE) si no se activa."""
+    if type(dbapi_connection).__module__.startswith("sqlite3"):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+
+def _register_request_logging(app: Flask) -> None:
+    """ID de petición (X-Request-ID) y una línea de log por petición con su duración."""
+    access_log = logging.getLogger("inmemoryof.access")
+
+    @app.before_request
+    def start_timer():
+        incoming = request.headers.get("X-Request-ID", "")
+        g.request_id = incoming[:64] if incoming.replace("-", "").isalnum() else secrets.token_hex(8)
+        g.started = time.perf_counter()
+
+    @app.after_request
+    def log_request(response):
+        rid = getattr(g, "request_id", "-")
+        response.headers["X-Request-ID"] = rid
+        if request.endpoint not in {"static", "memorials.uploaded_file", "main.health"}:
+            ms = (time.perf_counter() - getattr(g, "started", time.perf_counter())) * 1000
+            access_log.info("rid=%s method=%s path=%s status=%s ms=%.1f", rid, request.method,
+                            request.path, response.status_code, ms)
+        return response
 
 
 @login_manager.user_loader
@@ -78,11 +115,25 @@ def load_user(user_key: str):
 
 def _register_template_helpers(app: Flask) -> None:
     from .catalog import clp
-    from .utils import fecha_larga, image_url
+    from .utils import fecha_larga, image_url, thumb_url
 
     app.jinja_env.filters["fecha"] = fecha_larga
     app.jinja_env.filters["clp"] = clp
     app.jinja_env.globals["image_url"] = image_url
+    app.jinja_env.globals["thumb_url"] = thumb_url
+
+    static_root = Path(app.static_folder)
+
+    def asset_url(filename: str) -> str:
+        """URL de un recurso estático con versión según su fecha: el navegador
+        lo guarda en caché pero descarga la versión nueva tras cada cambio."""
+        try:
+            version = int((static_root / filename).stat().st_mtime)
+        except OSError:
+            version = 0
+        return url_for("static", filename=filename, v=version)
+
+    app.jinja_env.globals["asset_url"] = asset_url
 
     @app.context_processor
     def inject_site():

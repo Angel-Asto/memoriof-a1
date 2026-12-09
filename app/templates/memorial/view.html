@@ -18,7 +18,7 @@
 {% if can_manage %}
 <div class="owner-bar no-print">
   <div class="container">
-    <span>Estás viendo tu homenaje{% if not m.is_published %} <span class="badge badge--warn">No publicado</span>{% endif %}{% if m.pending_count %} · <strong>{{ m.pending_count }}</strong> mensaje(s) por revisar{% endif %}</span>
+    <span>Estás viendo tu homenaje{% if not m.is_published %} <span class="badge badge--warn">No publicado</span>{% endif %}{% set pend = m.pending_count %}{% if pend %} · <strong>{{ pend }}</strong> mensaje(s) por revisar{% endif %}</span>
     <span>
       <a class="btn btn--sm btn--light" href="{{ url_for('dashboard.edit', memorial_id=m.id) }}">{{ icon("edit") }} Editar</a>
       <a class="btn btn--sm btn--light" href="{{ url_for('dashboard.messages', memorial_id=m.id) }}">{{ icon("message") }} Mensajes</a>
@@ -54,7 +54,7 @@
     <button role="tab" id="tab-historia" aria-controls="historia" aria-selected="true" data-hash="historia">{{ icon("heart") }} Su historia</button>
     {% if m.photos %}<button role="tab" id="tab-fotos" aria-controls="fotos" aria-selected="false" tabindex="-1" data-hash="fotos">{{ icon("photo") }} Fotos ({{ m.photos|length }})</button>{% endif %}
     {% if m.videos %}<button role="tab" id="tab-videos" aria-controls="videos" aria-selected="false" tabindex="-1" data-hash="videos">{{ icon("play") }} Videos</button>{% endif %}
-    {% if m.allow_messages or m.approved_messages %}<button role="tab" id="tab-mensajes" aria-controls="mensajes" aria-selected="false" tabindex="-1" data-hash="mensajes">{{ icon("message") }} Mensajes ({{ m.approved_messages|length }})</button>{% endif %}
+    {% if m.allow_messages or messages_total %}<button role="tab" id="tab-mensajes" aria-controls="mensajes" aria-selected="false" tabindex="-1" data-hash="mensajes">{{ icon("message") }} Mensajes ({{ messages_total }})</button>{% endif %}
   </div>
 
   <section id="historia" class="panel narrow" role="tabpanel" aria-labelledby="tab-historia">
@@ -87,7 +87,7 @@
     <div class="gallery">
       {% for p in m.photos %}
       <button type="button" class="gallery__item" data-gallery-item data-full="{{ image_url(p.filename) }}" data-caption="{{ p.caption or '' }}">
-        <img src="{{ image_url(p.filename) }}" alt="{{ p.caption or 'Foto de ' ~ m.full_name }}" loading="lazy">
+        <img src="{{ thumb_url(p.filename) }}" alt="{{ p.caption or 'Foto de ' ~ m.full_name }}" loading="lazy" decoding="async">
         {% if p.caption %}<span class="gallery__cap">{{ p.caption }}</span>{% endif %}
       </button>
       {% endfor %}
@@ -108,7 +108,7 @@
   </section>
   {% endif %}
 
-  {% if m.allow_messages or m.approved_messages %}
+  {% if m.allow_messages or messages_total %}
   <section id="mensajes" class="panel narrow" role="tabpanel" aria-labelledby="tab-mensajes" hidden>
     {% if m.allow_messages %}
     <form class="card form" method="post" action="{{ url_for('memorials.post_message', slug=m.slug) }}">
@@ -125,7 +125,7 @@
     </form>
     {% endif %}
     <div class="messages">
-      {% for msg in m.approved_messages %}
+      {% for msg in messages %}
       <article class="msg">
         <p class="msg__text">{{ msg.message }}</p>
         <p class="msg__meta"><strong>{{ msg.author_name }}</strong>{% if msg.relationship_label %} · {{ msg.relationship_label }}{% endif %} · {{ msg.created_at | fecha }}</p>
@@ -133,6 +133,7 @@
       {% else %}
       <p class="center muted">Aún no hay mensajes. Sé la primera persona en dejar un recuerdo.</p>
       {% endfor %}
+      {% if next_page %}<p class="center"><a class="btn btn--light btn--sm" href="{{ url_for('memorials.view', slug=m.slug, pagina=next_page) }}#mensajes">Ver más mensajes</a></p>{% endif %}
     </div>
   </section>
   {% endif %}

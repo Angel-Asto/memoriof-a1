@@ -44,6 +44,9 @@ class Config:
     REMEMBER_COOKIE_DURATION = timedelta(days=30)
     PERMANENT_SESSION_LIFETIME = timedelta(days=7)
 
+    # Caché del navegador para /static (CSS y JS llevan versión automática en la URL)
+    SEND_FILE_MAX_AGE_DEFAULT = timedelta(days=7)
+
     # CSRF
     WTF_CSRF_TIME_LIMIT = 60 * 60 * 8
 

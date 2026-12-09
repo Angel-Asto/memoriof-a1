@@ -56,6 +56,35 @@
 </section>
 
 {% if demo %}
+<section class="section section--paper plaque-section">
+  <div class="container plaque-grid">
+    <div class="reveal">
+      <span class="eyebrow">La placa</span>
+      <h2>Un código que resiste el paso del tiempo</h2>
+      <p class="muted">Grabamos el QR con láser en acero inoxidable o madera nativa, junto al nombre y las fechas. Se instala en minutos sobre la lápida, el nicho o la urna, y funciona con la cámara de cualquier celular, sin aplicaciones.</p>
+      <ul class="ticks">
+        <li>{{ icon("check") }} Acero inoxidable resistente al sol y la lluvia</li>
+        <li>{{ icon("check") }} Adhesivo industrial, sin perforar la lápida</li>
+        <li>{{ icon("check") }} El enlace nunca cambia: puedes actualizar el homenaje cuando quieras</li>
+      </ul>
+      <a class="btn btn--gold" href="{{ url_for('main.index', plan='placa-acero') }}#contacto">Quiero mi placa</a>
+    </div>
+    <div class="plaque-stage reveal" aria-label="Maqueta de la placa QR de acero">
+      <div class="plaque plaque--wood" aria-hidden="true"></div>
+      <div class="plaque plaque--steel">
+        <span class="plaque__screw"></span><span class="plaque__screw"></span><span class="plaque__screw"></span><span class="plaque__screw"></span>
+        <span class="plaque__pre">En memoria de</span>
+        <strong class="plaque__name">{{ demo.full_name }}</strong>
+        <span class="plaque__years">{{ demo.years_label }}</span>
+        <img class="plaque__qr" src="{{ url_for('memorials.qr', slug=demo.slug, fmt='svg') }}" alt="Código QR grabado en la placa" width="120" height="120">
+        <span class="plaque__hint">Escanea para recordar</span>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if demo %}
 <section class="section">
   <div class="container">
     <div class="demo-card reveal">
@@ -121,6 +150,11 @@
       <span class="eyebrow">Contacto</span>
       <h2>Estamos para acompañarte</h2>
       <p class="muted">Cuéntanos qué necesitas y te ayudamos a crear un homenaje a la altura de esa vida. Respondemos en menos de 24 horas hábiles.</p>
+      <ol class="next-steps">
+        <li><strong>Te respondemos</strong><span>Resolvemos tus dudas y te recomendamos el plan adecuado.</span></li>
+        <li><strong>Creamos el homenaje juntos</strong><span>Puedes hacerlo tú desde tu panel o enviarnos fotos y textos.</span></li>
+        <li><strong>Recibes tu QR o tu placa</strong><span>Lista para instalar, con envío a todo Chile.</span></li>
+      </ol>
       <div class="contact-info">
         {% if site.whatsapp_url %}<a href="{{ site.whatsapp_url }}" target="_blank" rel="noopener">{{ icon("whatsapp") }} WhatsApp +{{ site.whatsapp }}</a>{% endif %}
         {% if site.email %}<a href="mailto:{{ site.email }}">{{ icon("mail") }} {{ site.email }}</a>{% endif %}

@@ -6,6 +6,8 @@ import io
 import re
 import secrets
 import smtplib
+import threading
+import time
 import unicodedata
 import uuid
 from email.message import EmailMessage
@@ -23,6 +25,8 @@ MESES = [
 ]
 
 ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP", "GIF", "MPO"}
+THUMB_SIDE = 640
+THUMB_SUFFIX = "_t.webp"
 
 
 # ---------------------------------------------------------------- texto / slugs
@@ -118,19 +122,35 @@ def save_image(file_storage, max_side: int | None = None) -> str:
         img = img.convert("RGBA" if "A" in img.getbands() else "RGB")
     img.thumbnail((max_side, max_side))
 
-    filename = f"{uuid.uuid4().hex}.webp"
+    stem = uuid.uuid4().hex
+    filename = f"{stem}.webp"
     img.save(upload_dir() / filename, "WEBP", quality=85, method=4)
+    # Miniatura para galerías y tarjetas: evita descargar 1800 px para mostrar 200 px.
+    thumb = img.copy()
+    thumb.thumbnail((THUMB_SIDE, THUMB_SIDE))
+    thumb.save(upload_dir() / f"{stem}{THUMB_SUFFIX}", "WEBP", quality=80, method=4)
     return filename
 
 
 def delete_image(filename: str | None) -> None:
-    if not filename or "/" in filename or "\\" in filename:
+    if not filename or "/" in filename or "\\" in filename or filename.startswith("static:"):
         return
-    path = upload_dir() / filename
-    try:
-        path.unlink(missing_ok=True)
-    except OSError:
-        current_app.logger.warning("No se pudo borrar la imagen %s", filename)
+    for name in (filename, thumb_name(filename)):
+        try:
+            (upload_dir() / name).unlink(missing_ok=True)
+        except OSError:
+            current_app.logger.warning("No se pudo borrar la imagen %s", name)
+
+
+def thumb_name(filename: str) -> str:
+    return filename.removesuffix(".webp") + THUMB_SUFFIX
+
+
+def original_name(filename: str) -> str:
+    """Nombre de la imagen original a partir de su miniatura (o de sí misma)."""
+    if filename.endswith(THUMB_SUFFIX):
+        return filename.removesuffix(THUMB_SUFFIX) + ".webp"
+    return filename
 
 
 def image_url(filename: str | None, default: str = "img/vela.svg") -> str:
@@ -139,6 +159,15 @@ def image_url(filename: str | None, default: str = "img/vela.svg") -> str:
     if filename.startswith("static:"):
         return url_for("static", filename=filename.removeprefix("static:"))
     return url_for("memorials.uploaded_file", filename=filename)
+
+
+def thumb_url(filename: str | None, default: str = "img/vela.svg") -> str:
+    """URL de la miniatura; si no existe (fotos antiguas o de demo) usa la original."""
+    if not filename or filename.startswith("static:"):
+        return image_url(filename, default)
+    if (upload_dir() / thumb_name(filename)).exists():
+        return url_for("memorials.uploaded_file", filename=thumb_name(filename))
+    return image_url(filename, default)
 
 
 # ---------------------------------------------------------------- videos
@@ -190,6 +219,10 @@ def make_qr(data: str, kind: str = "png") -> bytes:
 
 # ---------------------------------------------------------------- correo
 def send_email(to: str, subject: str, body: str) -> bool:
+    """Envía un correo en segundo plano para no bloquear la petición del usuario.
+
+    Devuelve False si el correo no está configurado (se escribe en el log).
+    """
     cfg = current_app.config
     if not cfg.get("MAIL_SERVER"):
         current_app.logger.warning("Correo no configurado. Para: %s | %s\n%s", to, subject, body)
@@ -199,14 +232,30 @@ def send_email(to: str, subject: str, body: str) -> bool:
     msg["From"] = cfg.get("MAIL_FROM") or cfg.get("MAIL_USERNAME")
     msg["To"] = to
     msg.set_content(body)
-    try:
-        with smtplib.SMTP(cfg["MAIL_SERVER"], cfg["MAIL_PORT"], timeout=15) as smtp:
-            if cfg.get("MAIL_USE_TLS"):
-                smtp.starttls()
-            if cfg.get("MAIL_USERNAME"):
-                smtp.login(cfg["MAIL_USERNAME"], cfg["MAIL_PASSWORD"])
-            smtp.send_message(msg)
-        return True
-    except (smtplib.SMTPException, OSError):
-        current_app.logger.exception("Fallo al enviar correo a %s", to)
-        return False
+    app = current_app._get_current_object()
+    if cfg.get("TESTING"):
+        _deliver(app, msg)
+    else:
+        threading.Thread(target=_deliver, args=(app, msg), daemon=True, name="mail").start()
+    return True
+
+
+def _deliver(app, msg: EmailMessage, attempts: int = 3) -> None:
+    cfg = app.config
+    for attempt in range(1, attempts + 1):
+        try:
+            with smtplib.SMTP(cfg["MAIL_SERVER"], cfg["MAIL_PORT"], timeout=15) as smtp:
+                if cfg.get("MAIL_USE_TLS"):
+                    smtp.starttls()
+                if cfg.get("MAIL_USERNAME"):
+                    smtp.login(cfg["MAIL_USERNAME"], cfg["MAIL_PASSWORD"])
+                smtp.send_message(msg)
+            return
+        except smtplib.SMTPAuthenticationError:
+            app.logger.exception("Credenciales SMTP inválidas; no se reintenta (para: %s)", msg["To"])
+            return
+        except (smtplib.SMTPException, OSError):
+            app.logger.warning("Fallo al enviar correo a %s (intento %s/%s)", msg["To"], attempt, attempts)
+            if attempt < attempts:
+                time.sleep(2 ** attempt)
+    app.logger.error("No se pudo enviar el correo a %s tras %s intentos", msg["To"], attempts)

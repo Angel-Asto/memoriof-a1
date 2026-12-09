@@ -95,13 +95,16 @@ class Memorial(db.Model):
         "TimelineEvent", back_populates="memorial", cascade="all, delete-orphan", order_by="TimelineEvent.year"
     )
     messages = db.relationship(
-        "Condolence", back_populates="memorial", cascade="all, delete-orphan", order_by="Condolence.id.desc()"
+        "Condolence", back_populates="memorial", cascade="all, delete-orphan",
+        order_by="Condolence.id.desc()", lazy="dynamic",
     )
 
     __table_args__ = (
         CheckConstraint("kind IN ('persona','mascota')", name="ck_memorial_kind"),
         CheckConstraint("visibility IN ('publico','privado')", name="ck_memorial_visibility"),
         CheckConstraint("candles_count >= 0 AND flowers_count >= 0 AND views_count >= 0", name="ck_memorial_counts"),
+        CheckConstraint("visibility <> 'privado' OR access_code_hash IS NOT NULL", name="ck_memorial_private_has_code"),
+        Index("ix_memorials_profile_photo", "profile_photo"),
     )
 
     def set_access_code(self, code: str | None) -> None:
@@ -114,13 +117,21 @@ class Memorial(db.Model):
     def is_private(self) -> bool:
         return self.visibility == "privado"
 
-    @property
-    def approved_messages(self) -> list["Condolence"]:
-        return [m for m in self.messages if m.status == "aprobado"]
+    def _count_messages(self, status: str) -> int:
+        # Consulta COUNT en vez de cargar todos los mensajes en memoria.
+        return (
+            db.session.query(db.func.count(Condolence.id))
+            .filter(Condolence.memorial_id == self.id, Condolence.status == status)
+            .scalar()
+        )
 
     @property
     def pending_count(self) -> int:
-        return sum(1 for m in self.messages if m.status == "pendiente")
+        return self._count_messages("pendiente")
+
+    @property
+    def approved_count(self) -> int:
+        return self._count_messages("aprobado")
 
     @property
     def age(self) -> int | None:
@@ -141,7 +152,7 @@ class Photo(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     memorial_id = db.Column(db.Integer, db.ForeignKey("memorials.id", ondelete="CASCADE"), nullable=False, index=True)
-    filename = db.Column(db.String(255), nullable=False)
+    filename = db.Column(db.String(255), nullable=False, index=True)
     caption = db.Column(db.String(200))
     position = db.Column(db.Integer, nullable=False, default=0)
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)

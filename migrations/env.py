@@ -97,6 +97,12 @@ def run_migrations_online():
     connectable = get_engine()
 
     with connectable.connect() as connection:
+        if connection.dialect.name == "sqlite":
+            # En SQLite, las migraciones en modo "batch" recrean tablas (copiar, borrar,
+            # renombrar). Con las claves foráneas activas, borrar la tabla vieja dispara
+            # ON DELETE CASCADE y elimina fotos, mensajes, etc. Se desactivan solo aquí.
+            connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            connection.commit()
         context.configure(
             connection=connection,
             target_metadata=get_metadata(),

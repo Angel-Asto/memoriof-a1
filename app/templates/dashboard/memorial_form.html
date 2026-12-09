@@ -23,7 +23,7 @@
       <a href="#fotos">Fotos ({{ memorial.photos|length }})</a>
       <a href="#videos">Videos ({{ memorial.videos|length }})</a>
       <a href="#linea">Línea de vida ({{ memorial.timeline|length }})</a>
-      <a href="{{ url_for('dashboard.messages', memorial_id=memorial.id) }}">Mensajes{% if memorial.pending_count %} ({{ memorial.pending_count }}){% endif %}</a>
+      <a href="{{ url_for('dashboard.messages', memorial_id=memorial.id) }}">{% set pend = memorial.pending_count %}Mensajes{% if pend %} ({{ pend }}){% endif %}</a>
       <a href="#zona-peligro">Eliminar</a>
       {% endif %}
     </nav>
@@ -69,7 +69,7 @@
         <div class="photo-admin">
           {% for p in memorial.photos %}
           <div class="photo-admin__item">
-            <img src="{{ image_url(p.filename) }}" alt="{{ p.caption or '' }}" loading="lazy">
+            <img src="{{ thumb_url(p.filename) }}" alt="{{ p.caption or '' }}" loading="lazy">
             <form method="post" action="{{ url_for('dashboard.photo_action', memorial_id=memorial.id, photo_id=p.id) }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="text" name="caption" value="{{ p.caption or '' }}" maxlength="200" placeholder="Descripción" aria-label="Descripción de la foto">

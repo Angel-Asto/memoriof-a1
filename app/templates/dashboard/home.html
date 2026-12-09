@@ -18,21 +18,21 @@
     {% for m in memorials %}
     <article class="mem-card">
       <div class="mem-card__top">
-        <img src="{{ image_url(m.profile_photo) }}" alt="">
+        <img src="{{ thumb_url(m.profile_photo) }}" alt="" loading="lazy">
         <div>
           <h3>{{ m.full_name }}</h3>
           <span class="muted">{{ m.years_label }}</span><br>
           {% if not m.is_published %}<span class="badge badge--warn">Borrador</span>
           {% elif m.is_private %}<span class="badge">Privado</span>
           {% else %}<span class="badge badge--ok">Publicado</span>{% endif %}
-          {% if m.pending_count %}<span class="badge badge--err">{{ m.pending_count }} por revisar</span>{% endif %}
+          {% set pend = m.pending_count %}{% if pend %}<span class="badge badge--err">{{ pend }} por revisar</span>{% endif %}
         </div>
       </div>
       <div class="mem-card__stats">
         <div><strong>{{ m.views_count }}</strong>visitas</div>
         <div><strong>{{ m.candles_count }}</strong>velas</div>
         <div><strong>{{ m.flowers_count }}</strong>flores</div>
-        <div><strong>{{ m.approved_messages|length }}</strong>mensajes</div>
+        <div><strong>{{ m.approved_count }}</strong>mensajes</div>
       </div>
       <div class="mem-card__actions">
         <a class="btn btn--sm" href="{{ url_for('dashboard.edit', memorial_id=m.id) }}">{{ icon("edit") }} Editar</a>

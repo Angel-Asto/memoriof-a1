@@ -13,12 +13,13 @@ from flask import (
     url_for,
 )
 from flask_login import current_user
+from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 
 from .extensions import db, limiter
 from .forms import AccessCodeForm, CondolenceForm
-from .models import Condolence, Memorial, Tribute
-from .utils import ip_hash, make_qr, public_memorial_url, upload_dir, visitor_hash
+from .models import Condolence, Memorial, Photo, Tribute
+from .utils import ip_hash, make_qr, original_name, public_memorial_url, upload_dir, visitor_hash
 
 bp = Blueprint("memorials", __name__)
 
@@ -46,9 +47,16 @@ def view(slug):
     if not _has_access(memorial):
         return render_template("memorial/locked.html", memorial=memorial, form=AccessCodeForm())
 
-    if not _can_manage(memorial):
+    if not _can_manage(memorial) and not _is_bot():
         Memorial.query.filter_by(id=memorial.id).update({Memorial.views_count: Memorial.views_count + 1})
         db.session.commit()
+
+    # Solo mensajes aprobados, paginados: un homenaje popular puede tener miles.
+    page = min(max(request.args.get("pagina", 1, type=int), 1), 50)
+    approved = Condolence.query.filter_by(memorial_id=memorial.id, status="aprobado")
+    total = approved.count()
+    messages = (approved.order_by(Condolence.id.desc())
+                .limit(MESSAGES_PER_PAGE * page).all())
 
     return render_template(
         "memorial/view.html",
@@ -56,7 +64,19 @@ def view(slug):
         form=CondolenceForm(),
         share_url=public_memorial_url(memorial),
         can_manage=_can_manage(memorial),
+        messages=messages,
+        messages_total=total,
+        next_page=page + 1 if len(messages) < total else None,
     )
+
+
+MESSAGES_PER_PAGE = 30
+_BOT_MARKERS = ("bot", "crawl", "spider", "slurp", "facebookexternalhit", "whatsapp", "preview")
+
+
+def _is_bot() -> bool:
+    ua = (request.user_agent.string or "").lower()
+    return not ua or any(marker in ua for marker in _BOT_MARKERS)
 
 
 @bp.route("/m/<slug>/acceso", methods=["POST"])
@@ -152,10 +172,22 @@ def qr(slug, fmt):
 
 @bp.route("/media/<path:filename>")
 def uploaded_file(filename):
-    """Sirve fotos subidas. Los nombres son aleatorios (UUID) y no adivinables."""
+    """Sirve fotos subidas respetando la privacidad del homenaje al que pertenecen."""
     if "/" in filename or "\\" in filename or not filename.endswith(".webp"):
         abort(404)
-    response = send_from_directory(upload_dir(), filename, max_age=60 * 60 * 24 * 30)
+    original = original_name(filename)
+    memorial = (
+        Memorial.query.join(Photo, isouter=True)
+        .filter(or_(Photo.filename == original, Memorial.profile_photo == original))
+        .first()
+    )
+    if memorial is None:
+        abort(404)
+    if (not memorial.is_published and not _can_manage(memorial)) or not _has_access(memorial):
+        abort(404)
+    public = memorial.is_published and not memorial.is_private
+    response = send_from_directory(upload_dir(), filename, max_age=60 * 60 * 24 * 30 if public else 0)
+    response.headers["Cache-Control"] = "public, max-age=2592000, immutable" if public else "private, no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 
