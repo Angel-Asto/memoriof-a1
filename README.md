@@ -103,6 +103,18 @@ pip install -r requirements-dev.txt
 python tools/make_video.py
 ```
 
+**Reel para TikTok / Instagram** — [`docs/video/inmemoryof-reel.mp4`](docs/video/inmemoryof-reel.mp4): vertical
+1080x1920, 34 s, voz neuronal dinámica y subtítulos palabra por palabra.
+
+```powershell
+python tools/make_reel.py                                  # voz por defecto: es-MX-JorgeNeural
+python tools/make_reel.py --voz es-CL-LorenzoNeural        # voz chilena
+python tools/make_reel.py --voz es-MX-DaliaNeural --velocidad +25%
+```
+
+El guion está al inicio de `tools/make_reel.py` (lista `SCRIPT`). La voz usa el servicio de lectura en voz alta
+de Microsoft Edge (necesita internet).
+
 `tools/make_og_image.py` regenera la imagen que aparece al compartir el sitio en WhatsApp o Facebook.
 
 ## Estructura

@@ -49,7 +49,9 @@ Leyenda de prioridad: 🔴 alta (bloquea el lanzamiento) · 🟡 media · 🟢 b
 - [ ] Carrito / pedido de placas: dirección de despacho, estado del pedido (en producción, enviado, entregado).
 - [ ] Proveedor de **placas de acero y madera grabadas con láser**: costos, tiempos y fotos reales del producto.
 - [ ] Reemplazar las imágenes de portada por fotos propias de placas instaladas (la actual de fondo es de baja resolución).
-- [ ] Versión vertical del video (9:16) para Instagram Reels y TikTok, con voz profesional y música con licencia.
+- [x] Reel vertical (9:16) para TikTok / Reels con voz neuronal y subtítulos dinámicos (`docs/video/inmemoryof-reel.mp4`).
+- [ ] Agregar música de fondo con licencia libre (p. ej. desde la biblioteca de audio de TikTok al publicar).
+- [ ] Grabar reels con placas reales instaladas y testimonios auténticos de familias (con su permiso).
 - [ ] Aviso por correo al dueño cuando llega un mensaje nuevo para revisar.
 - [ ] Analítica respetuosa de la privacidad (Plausible o Umami) para medir visitas y conversiones.
 - [ ] Convenios con funerarias, cementerios y veterinarias (plan "empresa" con varios homenajes por cuenta).
