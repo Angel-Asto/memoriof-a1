@@ -115,6 +115,15 @@ python tools/make_reel.py --voz es-MX-DaliaNeural --velocidad +25%
 El guion está al inicio de `tools/make_reel.py` (lista `SCRIPT`). La voz usa el servicio de lectura en voz alta
 de Microsoft Edge (necesita internet).
 
+**Reel emotivo** — [`docs/video/inmemoryof-reel-emotivo.mp4`](docs/video/inmemoryof-reel-emotivo.mp4): vertical, 61 s,
+voz solemne, música original de piano (compuesta con código, libre de derechos) y fotos que pasan de blanco y negro
+a color. Guion en la lista `SCRIPT` de `tools/make_reel_emotivo.py`.
+
+```powershell
+python tools/make_reel_emotivo.py
+python tools/make_reel_emotivo.py --voz es-CL-LorenzoNeural --velocidad -6% --tono -4Hz
+```
+
 `tools/make_og_image.py` regenera la imagen que aparece al compartir el sitio en WhatsApp o Facebook.
 
 ## Estructura
