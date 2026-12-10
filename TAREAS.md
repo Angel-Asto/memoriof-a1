@@ -19,6 +19,18 @@ Leyenda de prioridad: 🔴 alta (bloquea el lanzamiento) · 🟡 media · 🟢 b
 - [x] Redirección de URLs antiguas `/homenaje/<id>` a la nueva dirección (sirve para QR ya impresos si se importan los datos antiguos conservando sus IDs).
 - [x] 21 pruebas automáticas + integración continua en GitHub Actions + Dockerfile.
 
+### Auditoría senior (diciembre 2026)
+- [x] Fotos de homenajes privados protegidas por el código de acceso (antes se podían abrir con el enlace directo).
+- [x] Miniaturas automáticas: la galería carga ~10 veces menos datos.
+- [x] Mensajes públicos paginados y conteos en SQL (rendimiento con homenajes muy visitados).
+- [x] Correo en segundo plano con reintentos (el formulario ya no espera al servidor de correo).
+- [x] Regla "privado ⇒ tiene código" protegida también en la base de datos.
+- [x] Corregido: las migraciones en SQLite podían borrar fotos y mensajes al recrear tablas (con test).
+- [x] Log por petición con ID y duración; no se cuentan visitas de bots.
+- [x] Diseño: sección de la placa con maqueta, características 3+3, contacto con próximos pasos, mejor contraste.
+- [x] Imagen para compartir en redes (Open Graph).
+- [x] Video tutorial narrado paso a paso (`docs/video/`).
+
 ## 🔴 Antes de lanzar
 
 - [ ] **Definir precios reales** en `app/catalog.py` (los actuales son de referencia: $19.990 / $39.990 / $29.990).
@@ -36,7 +48,8 @@ Leyenda de prioridad: 🔴 alta (bloquea el lanzamiento) · 🟡 media · 🟢 b
 - [ ] Pagos en línea con **Mercado Pago o Flow** (Webpay) y activación automática del homenaje al pagar.
 - [ ] Carrito / pedido de placas: dirección de despacho, estado del pedido (en producción, enviado, entregado).
 - [ ] Proveedor de **placas de acero y madera grabadas con láser**: costos, tiempos y fotos reales del producto.
-- [ ] Reemplazar las imágenes de portada por fotos propias de placas instaladas.
+- [ ] Reemplazar las imágenes de portada por fotos propias de placas instaladas (la actual de fondo es de baja resolución).
+- [ ] Versión vertical del video (9:16) para Instagram Reels y TikTok, con voz profesional y música con licencia.
 - [ ] Aviso por correo al dueño cuando llega un mensaje nuevo para revisar.
 - [ ] Analítica respetuosa de la privacidad (Plausible o Umami) para medir visitas y conversiones.
 - [ ] Convenios con funerarias, cementerios y veterinarias (plan "empresa" con varios homenajes por cuenta).

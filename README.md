@@ -91,6 +91,20 @@ Checklist mínimo:
 4. Configurar el correo (`MAIL_*`) para la recuperación de contraseñas.
 5. Si corres varios procesos, usa Redis para `RATELIMIT_STORAGE_URI`.
 
+## Video tutorial
+
+[`docs/video/inmemoryof-tutorial.mp4`](docs/video/inmemoryof-tutorial.mp4): recorrido narrado de 2:28 min, en
+19 pasos, desde la portada hasta la moderación de mensajes. El guion está en [`docs/video/guion.md`](docs/video/guion.md).
+
+Para regenerarlo después de cambiar el diseño (usa Microsoft Edge y la voz en español de Windows):
+
+```powershell
+pip install -r requirements-dev.txt
+python tools/make_video.py
+```
+
+`tools/make_og_image.py` regenera la imagen que aparece al compartir el sitio en WhatsApp o Facebook.
+
 ## Estructura
 
 ```
@@ -108,6 +122,8 @@ app/
   templates/ static/
 migrations/        migraciones de base de datos (Alembic)
 tests/             pruebas automáticas
+tools/             generadores del video tutorial y de la imagen para redes
+docs/video/        video tutorial, guion y portada
 legacy/            versiones anteriores (prototipo estático y backend v1), solo como referencia
 TAREAS.md          tablero de tareas del emprendimiento
 ```
